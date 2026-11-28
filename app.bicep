@@ -6,7 +6,6 @@ import {
   sharedWorkload
   resourceGroupName
   containerAppsEnvironmentName
-  serviceBusName
   staticAppName
   containerAppName
   defaultTags
@@ -30,9 +29,6 @@ param containerImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
 
 @description('Port the container listens on. Quickstart = 80, .NET API = 8080.')
 param containerTargetPort int = 80
-
-@description('Service Bus queues this app owns, created in the shared namespace.')
-param serviceBusQueues string[] = []
 
 var allTags = union(tags, defaultTags(workload, env))
 
@@ -71,17 +67,6 @@ module containerApp 'modules/container-apps.bicep' = {
     image: containerImage
     targetPort: containerTargetPort
     tags: allTags
-  }
-}
-
-module queues 'modules/service-bus-queues.bicep' = if (!empty(serviceBusQueues)) {
-  // Deployment names are per resource group, so prefix with the workload to avoid
-  // clashing with other apps deploying into the shared group.
-  name: '${workload}-serviceBusQueuesDeploy'
-  scope: sharedRg
-  params: {
-    namespaceName: serviceBusName(sharedWorkload, env)
-    queueNames: serviceBusQueues
   }
 }
 

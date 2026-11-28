@@ -10,8 +10,8 @@ Azure Bicep infrastructure for Rental Management. Its two apps run on a shared A
 ## Infrastructure
 
 - `main.bicep` deploys the shared platform first, then deploys both apps in parallel.
-- `shared.bicep` provisions the Container Apps environment, Log Analytics workspace, Service Bus namespace, and container registry.
-- `app.bicep` provisions each app's resource group, Static Web App, Container App, and any queues it owns in the shared Service Bus namespace. Rental Manager's file-processing request and response queues are configured in `params/dev.bicepparam`.
+- `shared.bicep` provisions the Container Apps environment, Log Analytics workspace, Service Bus namespace, and container registry. It creates Rental Manager's file-processing request and response queues after the namespace is ready. Their names are configured in `params/dev.bicepparam`.
+- `app.bicep` provisions each app's resource group, Static Web App, and Container App.
 - `naming.bicep` defines resource names and default tags. `modules/` contains reusable resource templates.
 
 Resource names use `<type>-<workload>-<env>` and resource groups use `rg-<workload>-<env>-<location>`. The shared platform uses the `overnesta` workload name.

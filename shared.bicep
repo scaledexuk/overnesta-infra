@@ -24,6 +24,9 @@ param containerRegistryName string
 @description('Log Analytics daily ingestion cap in GB. Use \'-1\' for no cap.')
 param logDailyQuotaGb string = '0.1'
 
+@description('Service Bus queues owned by Rental Manager.')
+param rentalManagerQueues string[] = []
+
 var allTags = union(tags, defaultTags(sharedWorkload, env))
 
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
@@ -52,6 +55,18 @@ module serviceBus 'modules/service-bus.bicep' = {
     location: location
     tags: allTags
   }
+}
+
+module rentalManagerQueuesDeployment 'modules/service-bus-queues.bicep' = if (!empty(rentalManagerQueues)) {
+  name: 'rentalmgr-serviceBusQueuesDeploy'
+  scope: rg
+  params: {
+    namespaceName: serviceBusName(sharedWorkload, env)
+    queueNames: rentalManagerQueues
+  }
+  dependsOn: [
+    serviceBus
+  ]
 }
 
 module containerRegistry 'modules/container-registry.bicep' = {

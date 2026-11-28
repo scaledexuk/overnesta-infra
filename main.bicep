@@ -19,6 +19,7 @@ module shared 'shared.bicep' = {
     location: location
     tags: tags
     containerRegistryName: containerRegistryName
+    rentalManagerQueues: rentalManagerQueues
   }
 }
 
@@ -42,7 +43,6 @@ module rentalManager 'app.bicep' = {
     env: env
     location: location
     tags: tags
-    serviceBusQueues: rentalManagerQueues
   }
   dependsOn: [
     shared
