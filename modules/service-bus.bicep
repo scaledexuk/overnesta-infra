@@ -1,28 +1,23 @@
+@description('Service Bus namespace name, e.g. sbn-overnesta-dev')
+param name string
 
-param location string = 'uksouth'
-@description('Short workload name, e.g. overnesta')
-param workload string
+param location string = resourceGroup().location
 
-@allowed(['dev', 'test', 'prod'])
-param env string
+param tags object = {}
 
-var sbName = 'sbn-${workload}-${env}'
+@description('Basic has queues only. Standard is needed for topics (pub/sub between apps).')
+@allowed(['Basic', 'Standard', 'Premium'])
+param sku string = 'Basic'
 
-resource sbNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' = {
-  name: sbName
+resource namespace 'Microsoft.ServiceBus/namespaces@2026-01-01' = {
+  name: name
   location: location
+  tags: tags
   sku: {
-    name: 'Basic'
-    tier: 'Basic'
+    name: sku
+    tier: sku
   }
 }
 
-resource fileProcessingQueueRequest 'Microsoft.ServiceBus/namespaces/queues@2026-01-01' = {
-  parent: sbNamespace
-  name: 'sbq-file-processing-request'
-}
-
-resource fileProcessingQueueResponse 'Microsoft.ServiceBus/namespaces/queues@2026-01-01' = {
-  parent: sbNamespace
-  name: 'sbq-file-processing-response'
-}
+output name string = namespace.name
+output id string = namespace.id

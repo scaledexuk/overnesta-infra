@@ -9,14 +9,23 @@ on:
       - main
 
 jobs:
-  bicep-build:
+  bicep-validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
-      - name: shared Bicep build
-        run: az bicep build --file shared.bicep
-      - name: Rental Manager Bicep build
-        run: az bicep build --file rentalmgr.bicep
-      - name: Overnesta Bicep build
-        run: az bicep build --file overnesta.bicep
+        uses: actions/checkout@v4
+
+      - name: Lint templates
+        run: |
+          az bicep lint --file main.bicep
+
+      - name: Build templates
+        run: |
+          az bicep build --file main.bicep --stdout > /dev/null
+
+      - name: Build parameter files
+        run: |
+          for f in params/*.bicepparam; do
+            echo "Building $f"
+            az bicep build-params --file "$f" --stdout > /dev/null
+          done
