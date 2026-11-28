@@ -6,20 +6,23 @@ param location string = resourceGroup().location
 
 param tags object = {}
 
-@description('Resource ID of the Container Apps environment (created in shared.bicep)')
+@description('Resource ID of the shared Container Apps environment (created in shared.bicep)')
 param environmentId string
 
-@description('Port the container listens on. Quickstart = 80, Overnesta API = 8080.')
+@description('Port the container listens on. Quickstart = 80, .NET API = 8080.')
 param targetPort int = 80
 
 @description('Image to run. Public placeholder until your own image is pushed.')
 param image string = 'mcr.microsoft.com/k8se/quickstart:latest'
 
+param minReplicas int = 0
+
+param maxReplicas int = 1
+
 resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
   name: name
   location: location
   tags: tags
-
   properties: {
     managedEnvironmentId: environmentId
     configuration: {
@@ -40,8 +43,8 @@ resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
         }
       ]
       scale: {
-        minReplicas: 0
-        maxReplicas: 1
+        minReplicas: minReplicas
+        maxReplicas: maxReplicas
       }
     }
   }

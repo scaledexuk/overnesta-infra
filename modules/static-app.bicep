@@ -1,18 +1,24 @@
+@description('Static Web App name, e.g. stapp-rentalmgr-dev')
+param name string
+
+@description('Static Web Apps is only offered in some regions (westeurope is the closest to uksouth).')
 param location string = 'westeurope'
-@description('Short workload name, e.g. overnesta')
-param workload string
 
-@allowed(['dev', 'test', 'prod'])
-param env string
+param tags object = {}
 
-var staticAppName = 'stapp-${workload}-${env}'
+@allowed(['Free', 'Standard'])
+param sku string = 'Free'
 
-resource staticSite 'Microsoft.Web/staticSites@2021-02-01' = {
-  name: staticAppName
+resource staticSite 'Microsoft.Web/staticSites@2024-04-01' = {
+  name: name
   location: location
+  tags: tags
   sku: {
-    name: 'Free'
-    tier: 'Free'
+    name: sku
+    tier: sku
   }
   properties: {}
 }
+
+output id string = staticSite.id
+output defaultHostname string = staticSite.properties.defaultHostname
