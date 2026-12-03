@@ -1,50 +1,62 @@
-targetScope = 'subscription'
-
 @allowed(['dev', 'test', 'prod'])
 param env string
 
 param location string = 'uksouth'
-param tags object = {}
 
-@description('Globally unique, alphanumeric name of the shared container registry.')
-param containerRegistryName string
+var logAnalyticsName string = 'environment-log-analytics'
+var dailyQuotaGb string = '0.1'
 
-@description('Service Bus queues owned by Rental Manager in the shared namespace.')
-param rentalManagerQueues string[]
-
-module shared 'shared.bicep' = {
-  name: '${deployment().name}-shared'
-  params: {
-    env: env
-    location: location
-    tags: tags
-    containerRegistryName: containerRegistryName
-    rentalManagerQueues: rentalManagerQueues
+resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: logAnalyticsName
+  location: location
+  //tags: tags
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+    workspaceCapping: {
+      dailyQuotaGb: json(dailyQuotaGb)
+    }
   }
 }
 
-module guestCheckIn 'app.bicep' = {
-  name: '${deployment().name}-checkin'
-  params: {
-    workload: 'overnesta-checkin'
-    env: env
-    location: location
-    tags: tags
+resource environment 'Microsoft.App/managedEnvironments@2026-07-01' = {
+  name: 'overnesta-${env}'
+  location: location
+  properties: {
+    appLogsConfiguration: {
+      destination: 'log-analytics'
+      logAnalyticsConfiguration: {
+        customerId: logAnalytics.properties.customerId
+        sharedKey: logAnalytics.listKeys().primarySharedKey
+      }
+    }
   }
-  dependsOn: [
-    shared
-  ]
 }
 
-module rentalManager 'app.bicep' = {
-  name: '${deployment().name}-rentalmgr'
-  params: {
-    workload: 'rentalmgr'
-    env: env
-    location: location
-    tags: tags
+resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
+  name: 'test'
+  location: location
+
+  properties: {
+    environmentId: environment.id
+    configuration: {
+      ingress: {
+        external: true
+      }
+    }
+    template: {
+      containers: [
+        {
+          name: 'app'
+          image: 'mcr.microsoft.com/k8se/quickstart:latest'
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+        }
+      ]
+    }
   }
-  dependsOn: [
-    shared
-  ]
 }
